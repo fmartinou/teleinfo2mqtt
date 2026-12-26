@@ -58,6 +58,16 @@ class HistoryTicMode extends TicMode {
     }
 
     /**
+     * Get the part of the line controlled by the checksum
+     * (in history mode, the separator preceding the checksum is excluded).
+     * @param line
+     * @return {string}
+     */
+    getChecksumData(line) {
+        return line.slice(0, -2);
+    }
+
+    /**
      * Get baud rate.
      */
     /* eslint-disable class-methods-use-this */

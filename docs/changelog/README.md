@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- :fire: Verify the checksum of each line & ignore the corrupted ones
+
 ## 9.1.1
 - :fire: Fix Tempo white/red remaining days
 

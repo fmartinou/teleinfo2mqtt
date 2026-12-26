@@ -99,6 +99,12 @@ class TicMode {
             return;
         }
 
+        // Is the line intact?
+        if (!this.isChecksumValid(dataStr)) {
+            log.warn(`Invalid checksum, line ignored ${JSON.stringify(dataStr)}`);
+            return;
+        }
+
         const label = lineItems[0];
         const value = this.getValue({ label, lineItems });
 
@@ -149,6 +155,33 @@ class TicMode {
 
         // Add the new item to the current frame
         this.currentFrame[label] = frameItem;
+    }
+
+    /**
+     * Verify the checksum of a raw line.
+     * Checksum = (sum of the controlled chars & 0x3F) + 0x20 (see Enedis-NOI-CPT_54E).
+     * @param dataStr
+     * @return {boolean}
+     */
+    isChecksumValid(dataStr) {
+        // The last line of a frame is followed by CR + ETX + STX
+        // eslint-disable-next-line no-control-regex
+        const line = dataStr.replace(/[\r\x02\x03]+$/, '');
+        const sum = this.getChecksumData(line)
+            .split('')
+            .reduce((total, char) => total + char.charCodeAt(0), 0);
+        return (sum % 64) + 32 === line.charCodeAt(line.length - 1);
+    }
+
+    /**
+     * Get the part of the line controlled by the checksum
+     * (everything before the checksum, separators included).
+     * @param line
+     * @return {string}
+     */
+    /* eslint-disable class-methods-use-this */
+    getChecksumData(line) {
+        return line.slice(0, -1);
     }
 
     /**

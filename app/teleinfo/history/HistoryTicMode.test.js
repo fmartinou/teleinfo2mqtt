@@ -56,3 +56,16 @@ test.each([
         expect(new HistoryTicMode().checkValue({ label, value })).toBeTruthy();
     },
 );
+
+test.each([
+    { data: 'OPTARIF HC.. <\r', valid: true },
+    { data: 'ISOUSC 30 9\r', valid: true },
+    { data: 'PTEC HP..  \r', valid: true },
+    { data: 'ISOUSC 31 9\r', valid: false },
+    { data: 'OPTARIF HC.. \r', valid: false },
+])(
+    'isChecksumValid should return $valid for $data',
+    ({ data, valid }) => {
+        expect(new HistoryTicMode().isChecksumValid(data)).toBe(valid);
+    },
+);
