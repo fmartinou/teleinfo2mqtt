@@ -6,6 +6,12 @@ const TicMode = require('./TicMode');
 beforeEach(() => {
     SerialPortStream.Binding = MockBinding;
     MockBinding.createPort('/dev/ttyUSB0');
+    // Checksum verification is covered by the history & standard tests
+    jest.spyOn(TicMode.prototype, 'isChecksumValid').mockImplementation(() => true);
+});
+
+afterEach(() => {
+    jest.restoreAllMocks();
 });
 
 test('TicMode should initialize with appropriate default values when constructor is called', () => {
@@ -121,6 +127,15 @@ test('processData should not process the frame line shorter than expected', asyn
     const ticMode = new TicMode();
     ticMode.processData('LABEL VALUE');
     expect(ticMode.currentFrame.LABEL).toBeUndefined();
+});
+
+test('processData should not process the frame line when checksum is invalid', async () => {
+    const ticMode = new TicMode();
+    jest.spyOn(ticMode, 'isChecksumValid').mockImplementation(() => false);
+    jest.spyOn(ticMode, 'checkValue').mockImplementation(() => true);
+    ticMode.processData('LABEL VALUE CHECKSUM');
+    expect(ticMode.currentFrame.LABEL).toBeUndefined();
+    expect(ticMode.checkValue).not.toHaveBeenCalled();
 });
 
 test('processData should not process the frame line when value is invalid', async () => {

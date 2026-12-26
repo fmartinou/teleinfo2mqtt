@@ -153,10 +153,10 @@ test.each([
 );
 
 test.each([
-    { data: 'EASF06\t000000000\tx', parsedFrame: { EASF06: { raw: '000000000', value: 0 } } },
-    { data: 'NGTF\tH PLEINE/CREUSE\tx', parsedFrame: { NGTF: { raw: 'H PLEINE/CREUSE', value: 'H PLEINE/CREUSE' } } },
+    { data: 'EASF06\t000000000\t\'', parsedFrame: { EASF06: { raw: '000000000', value: 0 } } },
+    { data: 'NGTF\tH PLEINE/CREUSE\t<', parsedFrame: { NGTF: { raw: 'H PLEINE/CREUSE', value: 'H PLEINE/CREUSE' } } },
     { data: 'SMAXSN\tE220609060531\t02740\t9', parsedFrame: { SMAXSN: { raw: '02740', value: 2740, timestamp: { date: '2022-06-09T06:05:31.000Z', dst: 'summer' } } } },
-    { data: 'DATE\tE220609060531\t\tL', parsedFrame: { DATE: { raw: '', value: '', timestamp: { date: '2022-06-09T06:05:31.000Z', dst: 'summer' } } } },
+    { data: 'DATE\tE220609060531\t\t@', parsedFrame: { DATE: { raw: '', value: '', timestamp: { date: '2022-06-09T06:05:31.000Z', dst: 'summer' } } } },
 ])(
     'processData should process frame as expected',
     ({ data, parsedFrame }) => {
@@ -165,3 +165,24 @@ test.each([
         expect(ticMode.currentFrame).toEqual(parsedFrame);
     },
 );
+
+test.each([
+    { name: 'simple line', data: 'EASF05\t001335061\t9\r', valid: true },
+    { name: 'line with timestamp', data: 'SMAXSN\tE220609060531\t02740\t9\r', valid: true },
+    { name: 'last line of a frame (followed by ETX + STX)', data: 'PJOURF+1\t0000C001 06008002 2200C001 NONUTILE NONUTILE NONUTILE NONUTILE NONUTILE NONUTILE NONUTILE NONUTILE\tP\r\x03\x02', valid: true },
+    { name: 'corrupted value', data: 'EASF05\t000000000\t9\r', valid: false },
+    { name: 'corrupted label', data: 'EASF01\t001335061\t9\r', valid: false },
+    { name: 'missing checksum', data: 'EASF05\t001335061\t\r', valid: false },
+    { name: 'truncated line', data: '071\t(\r', valid: false },
+])(
+    'isChecksumValid should return $valid for a $name',
+    ({ data, valid }) => {
+        expect(new StandardTicMode().isChecksumValid(data)).toBe(valid);
+    },
+);
+
+test('processData should ignore a corrupted index instead of publishing it', () => {
+    const ticMode = new StandardTicMode();
+    ticMode.processData('EASF05\t000000000\t9\r');
+    expect(ticMode.currentFrame).toEqual({});
+});
